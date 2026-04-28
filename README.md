@@ -16,6 +16,11 @@
 * The `getAllStudentsWithCourses()` method was successfully optimized. CPU Time decreased from 2,045 ms to 864 ms (**57.8% faster**).
   ![Profiler Optimization All Student](assets/images/opt_all_student.png)
 
+**Optimization Applied:**
+- N+1 query problem: for every student, a separate query was made to `student_courses`, resulting in 2,000+ database queries.
+- **Fix:** Replaced the entire loop with a single `studentCourseRepository.findAll()` call.
+- JPA/Hibernate already handles the `student` and `course` relations inside the `StudentCourse` entity, so no manual mapping is needed.
+
 ### Endpoint `/all-student-name`
 
 **JMeter Test Plan (GUI & CLI):**
@@ -32,6 +37,11 @@
 * The `joinStudentNames()` method was successfully optimized. CPU Time decreased from 267 ms to 112 ms (**58.1% faster**).
   ![Profiler Optimization All Student Name](assets/images/opt_all_student_name.png)
 
+**Optimization Applied:**
+- String concatenation using `+=` inside a loop creates a new `String` object on every iteration, causing excessive memory allocation.
+- **Fix:** Added a JPQL projection query `findAllStudentNames()` in `StudentRepository` to fetch only the `name` field instead of entire `Student` objects.
+- **Fix:** Replaced `+=` loop with `String.join(", ", names)` which is far more memory-efficient.
+
 ### Endpoint `/highest-gpa`
 
 **JMeter Test Plan (GUI & CLI):**
@@ -47,6 +57,11 @@
 **IntelliJ Profiler (CPU Time Comparison):**
 * The `findStudentWithHighestGpa()` method was successfully optimized. CPU Time decreased from 350 ms to 180 ms (**48.6% faster**).
   ![Profiler Optimization Highest GPA](assets/images/opt_highest_gpa.png)
+
+**Optimization Applied:**
+- All students were loaded into memory and iterated in Java to find the highest GPA, wasteful when the database can handle this directly.
+- **Fix:** Delegated the sorting logic to the database using Spring Data JPA's derived query `findTopByOrderByGpaDesc()` in `StudentRepository`.
+- Only a single row is returned from the database instead of fetching all students, reducing memory usage and processing time.
 
 ---
 
